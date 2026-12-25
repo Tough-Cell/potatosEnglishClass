@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>舟土豆的英语课 · 3D 教室</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene"></div>
+
+<div id="hud">
+  <div class="hud-left">
+    <span class="badge">7A ENGLISH</span>
+    <span class="who">圆二船 <b>No.32</b></span>
+  </div>
+  <div class="hud-right">
+    <div id="classInfo">第 1 节课 · 剩余 <b>40</b> 分钟</div>
+    <div id="progressInfo">课堂进度：<b>？？？</b>（按 G 专注，等讲到下一篇）</div>
+    <div id="cloudInfo">存档：本地模式</div>
+  </div>
+</div>
+
+<!-- 四条圆形弯曲条：悬浮左上角，圆心写名称 -->
+<div id="rings">
+  <div class="ring" id="ringHappy">
+    <svg viewBox="0 0 88 88"><circle class="bg" cx="44" cy="44" r="34"/><circle class="fg" cx="44" cy="44" r="34"/></svg>
+    <div class="ringtxt"><span class="rname">开心值</span><b id="happyNum">100</b></div>
+  </div>
+  <div class="ring" id="ringHp">
+    <svg viewBox="0 0 88 88"><circle class="bg" cx="44" cy="44" r="34"/><circle class="fg" cx="44" cy="44" r="34"/></svg>
+    <div class="ringtxt"><span class="rname">生命值</span><b id="hpNum">100</b></div>
+  </div>
+  <div class="ring" id="ringSt">
+    <svg viewBox="0 0 88 88"><circle class="bg" cx="44" cy="44" r="34"/><circle class="fg" cx="44" cy="44" r="34"/></svg>
+    <div class="ringtxt"><span class="rname">体力</span><b id="staminaNum">100</b></div>
+  </div>
+  <div class="ring" id="ringSleepy">
+    <svg viewBox="0 0 88 88"><circle class="bg" cx="44" cy="44" r="34"/><circle class="fg" cx="44" cy="44" r="34"/></svg>
+    <div class="ringtxt"><span class="rname">困意</span><b id="sleepyNum">0/10</b></div>
+  </div>
+</div>
+
+<!-- 白色卷子查看（V 键） -->
+<div id="paperView">
+  <div class="sheet">
+    <h3>7A ENGLISH · 本节课阅读卷（8 篇）</h3>
+    <p id="paperSub"></p>
+    <ol id="paperList"></ol>
+    <p class="tip">卷子平铺在每张蓝色课桌上（上课出现、下课收走），此处显示 8 篇全文便于阅读：<b>滚轮滚动全文、鼠标自由移动，点击空白处或按 <kbd>V</kbd> / <kbd>Esc</kbd> 收起</b>（卷子界面不会调视野、不会锁定鼠标）。</p>
+  </div>
+</div>
+<!-- 考试试卷（开启考试参数后，每两节课一次；与卷子一样：滚轮滚全文、鼠标自由、不锁指针） -->
+<div id="examPaperView">
+  <div class="sheet">
+    <h3 id="examTitle">7A ENGLISH · 考试卷（10 道选择题）</h3>
+    <p id="examSub">每题 10 分 · 40 分钟</p>
+    <div id="examBar"><span id="examProgress">已作答 0 / 10 题</span><button id="btnExamSubmit" class="primary">📝 交卷（锁定答案）</button></div>
+    <div id="examBody"></div>
+    <p class="tip">📄 <b>滚轮滚动全文、鼠标自由移动、不会锁定指针、也不会调视野</b>；点击 A/B/C/D 选项作答，交卷后答案锁定、等下课铃收卷。按 <kbd>V</kbd> 摊开 / 收起，按 <kbd>Esc</kbd> 或点击空白处收起试卷（考试计时照常流逝）。</p>
+  </div>
+</div>
+<!-- 游戏机界面：Switch 风格掌机（P 打开 / Esc 退出；⌂ HOME 进入主页，启动默认进主页） -->
+<div id="miniLayer">
+  <div id="switchBody">
+    <!-- 左 Joy-Con（官方左蓝：L/ZL 肩键、左摇杆、十字键、− / 截图键） -->
+    <div class="joy joy-left">
+      <span class="jc-mark">▣</span>
+      <div class="stick" id="jcStick" data-k="Space"><i></i></div>
+      <div class="dpad">
+        <b class="dbtn" data-k="KeyW">▲</b>
+        <b class="dbtn" data-k="KeyA">◀</b>
+        <b class="dbtn" data-k="KeyS">▼</b>
+        <b class="dbtn" data-k="KeyD">▶</b>
+      </div>
+      <div class="jc-small"><b class="sbtn" data-k="KeyU">−</b><b class="sbtn shot" data-k="KeyN" title="截图/音效">▢</b></div>
+      <div class="shoulder" data-k="KeyO">L</div>
+      <div class="shoulder shoulder2" data-k="KeyQ">ZL</div>
+    </div>
+    <!-- 屏幕（iframe + HOME 主页浮层） -->
+    <div id="switchScreen">
+      <div class="screen-bezel">
+        <iframe id="miniFrame" src="about:blank" allow="autoplay" title="Switch 屏幕"></iframe>
+        <div id="switchHome" class="show">
+          <div class="home-top"><span>🎮 SWITCH HOME</span><span id="homeClock">--:--</span><span>🔋 100%</span></div>
+          <div class="home-title">🏠 主页 <small>选择一款游戏启动</small></div>
+          <div class="home-games">
+            <div class="home-card sel" data-game="0">
+              <div class="home-ico ico-potato">🥔</div>
+              <b>神秘土豆小游戏</b><small>2D 横版动作 · 0.2.9</small>
+            </div>
+            <div class="home-card" data-game="1">
+              <div class="home-ico ico-gta">🏫</div>
+              <b>GTA 67</b><small>校园风云 · 逃学 2.5D</small>
+            </div>
+          </div>
+          <div class="home-foot">◀ ▶ 选择 · A / Space 启动 · ⌂ HOME 回主页 · 点击图标也能启动 · Esc 收起游戏机</div>
+        </div>
+        <!-- 拥有 SD 卡时屏幕右上角出现的入口 -->
+        <div id="sdEnterBtn" title="进入 SD 卡">💾 SD 卡</div>
+        <!-- SD 卡界面：文件列表 / .txt 编辑 / .html 运行，⌂ HOME 回主菜单 -->
+        <div id="sdView">
+          <div class="sd-top">
+            <b>💾 联想 64GB A1 红色 SD 卡</b>
+            <span id="sdUsage">已用 0 B / 64 GB</span>
+            <button id="sdRefreshBtn" class="sd-btn" title="重新读取 SD 卡文件列表">🔄 刷新</button>
+            <button id="sdHomeBtn" class="sd-btn">⌂ HOME</button>
+          </div>
+          <div id="sdListPane" class="sd-pane">
+            <div id="sdFileList"></div>
+            <div class="sd-actions">
+              <button id="sdNewTxt" class="sd-btn">+ 新建 .txt</button>
+              <button id="sdNewHtml" class="sd-btn">+ 新建 .html</button>
+              <span class="sd-tip">点「打开」编辑 .txt / 运行 .html · ⌂ HOME 回主菜单</span>
+            </div>
+          </div>
+          <div id="sdEditPane" class="sd-pane" style="display:none">
+            <div class="sd-edit-head"><span id="sdEditName"></span>
+              <button id="sdSaveBtn" class="sd-btn">💾 保存</button><button id="sdEditBack" class="sd-btn">← 文件列表</button></div>
+            <textarea id="sdText" spellcheck="false"></textarea>
+          </div>
+          <div id="sdRunPane" class="sd-pane" style="display:none">
+            <!-- 运行态：iframe 绝对定位铺满整块屏幕，悬浮条不占布局 -->
+            <iframe id="sdFrame" sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups" title="SD 卡 HTML 运行"></iframe>
+            <div id="sdRunBar"><span id="sdRunName"></span>
+              <button id="sdRunBack" class="sd-btn">← 文件列表</button>
+              <button id="sdRunHome" class="sd-btn">⌂ HOME</button></div>
+          </div>
+        </div>
+        <div class="screen-glare"></div>
+        <div class="screen-led"><i></i> SWITCH</div>
+      </div>
+    </div>
+    <!-- 右 Joy-Con（官方右红：R/ZR 肩键、ABXY、右摇杆、＋ / HOME 圆形房子键） -->
+    <div class="joy joy-right">
+      <span class="jc-mark">✚</span>
+      <div class="abxy">
+        <b class="rbtn" data-k="KeyJ">A</b>
+        <b class="rbtn" data-k="KeyU">X</b>
+        <b class="rbtn" data-k="KeyI">Y</b>
+        <b class="rbtn" data-k="KeyO">B</b>
+      </div>
+      <div class="stick" id="jcStickR" data-k="Space"><i></i></div>
+      <div class="jc-small"><b class="sbtn" data-k="KeyE">＋</b><b class="sbtn homebtn" data-home="1" title="HOME 主页">⌂</b></div>
+      <div class="shoulder" data-k="Space">R</div>
+      <div class="shoulder shoulder2" data-k="ShiftLeft">ZR</div>
+    </div>
+  </div>
+  <div id="miniHint"><span id="miniTime">—</span> · <span id="miniHintText">🏠 主页 · 两款游戏可选</span></div>
+</div>
+<!-- 完成的试卷查看（背包里点击试卷打开：只读、滚轮滚全文、鼠标自由、可丢弃） -->
+<div id="sheetView">
+  <div class="sheet">
+    <h3 id="sheetTitle">7A ENGLISH · 完成的试卷</h3>
+    <p id="sheetSub"></p>
+    <div id="sheetBar"><span id="sheetProgress"></span>
+      <button id="btnSheetDiscard" class="primary">🗑 丢弃这张试卷</button>
+      <button id="btnSheetClose">✖ 收起</button></div>
+    <div id="sheetBody"></div>
+    <p class="tip">📄 <b>滚轮滚动全文、鼠标自由移动、不会锁定指针、也不会调视野</b>；绿框是正确答案，黄框是这张试卷上填的选项。点击空白处 / 按 <kbd>Esc</kbd> / 按「收起」返回背包。</p>
+  </div>
+</div>
+<!-- 背包（B 打开）：开局有笔 / 尺子 / 圆规 / 游戏机，翻垃圾桶得到 SD 卡后加入 -->
+<div id="bagView">
+  <div class="bag-card">
+    <div class="bag-head"><h3>🎒 背包</h3><small>按 <kbd>B</kbd> / <kbd>Esc</kbd> 收起</small></div>
+    <div id="bagGrid"></div>
+    <p class="bag-tip" id="bagTip">书包里的东西都在这儿。按 B 或点击空白处收起，界面打开时鼠标自由、不会锁定指针。</p>
+    <div class="bag-actions"><button id="btnCraft" class="bag-act">🔧 制作物品</button></div>
+    <!-- 制作物品：点按钮后切换成列表视图，列出当前可以制作的东西 -->
+    <div id="craftPane">
+      <div class="craft-head"><h4>🔧 可以制作的东西</h4><button id="btnCraftBack" class="bag-act">← 返回背包</button></div>
+      <div id="craftWater" class="craft-water"></div>
+      <div id="craftList"></div>
+    </div>
+  </div>
+</div>
+<div id="sleepFade"></div>
+<div id="crosshair"></div>
+<div id="interactHint"></div>
+<div id="subtitle"><span id="subText"></span></div>
+<div id="toast"></div>
+
+<div id="controls">
+  <span><kbd>W A S D</kbd> 移动</span><span><kbd>Space</kbd> 跳跃</span><span>🖱 鼠标转视角（点击画面锁定）</span><span><kbd>F</kbd> 撬椅子</span><span><kbd>Z</kbd> 睡觉</span>
+  <span id="eHint"><kbd>E</kbd> 开门 / 开柜 / 锻炼</span><span><kbd>B</kbd> 背包</span><span><kbd>Q</kbd> 跳过下课</span><span><kbd>V</kbd> 卷子 / 试卷</span><span><kbd>P</kbd> 玩游戏机（HOME 主页）</span><span><kbd>G</kbd> 专注</span><span><kbd>Esc</kbd> 主页（暂停）</span><span class="tip">滚轮调视野</span>
+</div>
+
+<!-- 触屏支持：仅在检测到移动设备时启用（左摇杆移动 / 右侧拖动转视角 / 右下动作按钮） -->
+<div id="touchUI">
+  <div id="joyZone"></div>
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <div id="lookZone"></div>
+  <div id="touchBtns">
+    <button class="tbtn main" id="tE">👆<small>交互</small></button>
+    <button class="tbtn main" id="tSpray">💦<small>喷水(按住)</small></button>
+    <button class="tbtn" id="tJump">⤴<small>跳跃</small></button>
+    <button class="tbtn" id="tBag">🎒<small>背包</small></button>
+    <button class="tbtn" id="tHome">🏠<small>主页</small></button>
+    <button class="tbtn" id="tMore">⋯<small>更多</small></button>
+  </div>
+  <div id="touchMore">
+    <button class="tbtn" id="tPaper">📄<small>卷子</small></button>
+    <button class="tbtn" id="tMini">🎮<small>游戏机</small></button>
+    <button class="tbtn" id="tF">🔨<small>撬椅</small></button>
+    <button class="tbtn" id="tZ">😴<small>睡觉</small></button>
+    <button class="tbtn" id="tG">🎯<small>专注</small></button>
+    <button class="tbtn" id="tQ">⏭<small>跳下课</small></button>
+  </div>
+</div>
+<!-- 主页 / 标题界面：启动进入，背景是 3D 游戏内容；三个悬浮黑字选项，选中变大变红 -->
+<div class="panel show" id="startPanel">
+  <div class="title-wrap">
+    <div class="title-name">舟土豆的英语课</div>
+    <div id="titleOpts">
+      <button id="btnStart" class="title-opt active">开始 / 继续游戏</button>
+      <button id="btnLoadStart" class="title-opt">存档</button>
+      <button id="btnIntro" class="title-opt">介绍</button>
+    </div>
+    <div class="title-foot">↑↓ / ←→ 选择 · Enter / 点击 确认 · Esc 回主页</div>
+  </div>
+</div>
+
+<!-- 介绍：全部游戏机制集中在这里；主页保持简洁 -->
+<div class="panel" id="introPanel">
+  <div class="card wide intro-card">
+    <h1>📖 游戏介绍 · 全部机制</h1>
+    <p class="sub">圆二船 · 学号 32 号 · 3D 教室 · 一节课 40 分钟　|　所有机制（包括以后新增的）都写在这里</p>
+    <div class="rules intro-rules">
+      <p>🥔 土豆老师「舟土豆」会用<b>预制音频</b>真实讲评 <b>40 篇自编阅读讲解</b>（贴合七年级上册各单元主题，每节课从 40 篇里<b>随机抽 8 篇</b>）：朗读英文短文、题干与四个选项，再讲答案与依据，每 5 分钟推进一篇。时不时点名：「今天是3月2号，那就叫一个32号吧！」课堂进度默认隐藏，按 <b>G</b> 进入专注状态后也要<b>等舟土豆讲到下一篇</b>才会从 ？？？ 变成真实数字（走神退出专注后重新变 ？？？）；专注每分钟 −1 <b>体力</b>，体力靠睡觉恢复，归零游戏失败。</p>
+      <p>✏️ 回答「讲到了第几篇」：答对开心值 +1；答错要抄家默——老师扔来<b>小黄本</b>，你会自己走到后面的柜子，用键盘在<b>四线三格本</b>上把家默内容抄一遍（开心值 −1）。舟土豆丢本子时会说「<b>家默给我抄一遍，罩圆记下来</b>」（字幕必显，开启配音后由年长女教师朗读）；抄家默时也可以按 Z 或点「💤 趴下睡觉」躲过这节课：<b>不会被老师问到问题</b>、<b>不会自然醒（除下课）</b>，但被同学「着火啦！」叫醒的概率更高（85%）；醒来或睡到下课后本节课不用再手动抄完，但<b>睡觉时仍算抄了一次家默</b>（抄家默次数 +1、开心值 −1）。抄写期间不会收到新提问、也不能撬椅子。</p>
+      <p>💤 没去抄家默时可以睡觉（<b>唯一能加速课堂时间的方式</b>）：视角会渐渐变黑直到全黑，8 秒后可能被同学「着火啦！」叫醒或被老师问到问题，也可能一觉睡 15 秒到下课（点击画面 / 按任意键可提前醒）。<b>距离下课只剩 ≤5 分钟时睡觉，一律直接睡到下课铃，只持续 8 秒</b>。</p>
+      <p>🪑 上课撬椅子开心值 +1，有 10% 摔倒：抄家默且生命值 −10；上课离座被老师看到也要抄家默。</p>
+      <p>📦 教室墙壁与后排柜子都是<b>有厚度的实心板</b>，贴着墙看不到另一侧。下课时<b>准星对着后排柜子按 E</b> 打开柜门，走进去再按 E 关门就能躲在里面（狭小空间<b>每分钟 −1 体力</b>）。<b>躲着上课不会被传送</b>，柜里可用 <b>WASD 小步挪动</b>（空间狭小，撞到柜板就停），还能按 <b>Z</b> 一键睡到下课、按 <b>Q</b> 跳过下课且不被传送；柜板改为全覆盖门板 + 遮光内衬，<b>在教室里贴着柜子也不能透视</b>（第一人称相机不会穿进柜体、门板也不会被近裁剪面裁掉而露出柜内）；上课时自己出来、跳跃或打开柜门都会被<b>丢小黄本抄家默</b>；<b>出柜时若已经上课，会自动传送回最后一排座位</b>（和上课铃一样）。</p>
+      <p>🚪 下课时舟土豆会<b>开门并从前门走出教室、到隔壁老师办公室里</b>，上课时<b>闪现</b>回讲台，并把圆二船<b>强制传送</b>回最后一排座位。教室右侧有<b>前门</b>与<b>后门</b>（最后一排靠门侧），门口按 E 开关；<b>墙壁不可穿透，只能走门</b>，课桌椅有碰撞箱，按 <b>空格</b> 可跳跃。外面是平地，40 个同学（含你）自由走动；去外面走动开心值 +2。按 <b>Q</b> 可跳过课间直接上下一节课。</p>
+      <p>💖 左上角四个圆形悬浮条：<b>开心值 / 生命值 / 体力 / 困意</b>。前三者上限 100，生命值每游戏分钟自然恢复 +0.6，<b>体力也随时间自然恢复 +0.6 / 游戏分钟</b>（专注 −1、柜内 −1、睡觉 / 下课额外恢复）。<b>体力耗尽不再直接失败</b>，改为<b>每秒生命值 −3</b>，睡觉恢复体力即可解除；开心值或生命值归零才游戏失败。</p>
+      <p>🏋 教室外平地上有<b>单杠</b>与<b>双杠</b>：课间走到杠前按 <b>E</b> 播放<b>引体向上</b> / <b>双臂撑起身体</b>动画，完成后<b>开心值 +5、体力 −1</b>。</p>
+      <p>🎮 按 <b>P</b> 掏出游戏机，<b>默认进入 HOME 主页</b>（模仿真实 Switch 按键布局：左蓝右红 Joy-Con、右柄圆形 ⌂ HOME 键）。主页有<b>两款游戏</b>：《神秘土豆小游戏 0.2.9》（2D 横版）与《GTA 67 · 校园风云 逃学2.5D》；◀▶ 或点击图标选择、<b>A / Space</b> 启动，游戏中按<b>机身 ⌂ HOME 键</b>（或键盘 <b>Home</b>）随时回主页换游戏，<b>Esc</b> 收起游戏机。按键盘或<b>直接点击机身按键</b>都能操作，两侧 Joy-Con 按键会跟着按下；<b>GTA 67 已去掉屏幕上的虚拟摇杆/圆形触点</b>，全部操作改由机身按键完成。<b>上课时玩会被舟土豆没收游戏机，以后不能再玩</b>；<b>下课</b>或<b>上课躲在柜子里</b>玩都不会被发现，而且躲在柜子里玩游戏机<b>不会减少体力值</b>；<b>玩游戏机时课堂时间照常流逝，体力也会随时间回升</b>（提问、铃响、困意、体力结算都会发生，被点名 / 罚抄 / 上下课铃时会自动收起游戏机）。</p>
+      <p>🎒 按 <b>B</b> 打开背包，开局有<b>笔、尺子、圆规、放大镜、游戏机</b>。教室黑板那面墙与办公室侧墙形成的室外墙角有个<b>垃圾桶</b>，准星对着按 <b>E</b> 翻找，按「已完成的满分试卷 &gt; SD 卡 &gt; 空塑料瓶」的优先级依次翻出物品（详见下方机制）。有卡后打开游戏机，<b>屏幕右上角</b>会出现「💾 SD 卡」按钮：进去是文件列表，<b>.txt 可打开编辑并保存</b>，<b>.html 可以像游戏一样运行</b>，按机身 ⌂ <b>HOME 键随时回主菜单</b>。</p>
+      <p>😴 <b>困意</b>每上课 1 分钟 +1（抄家默 / 睡觉 / 下课时不涨），到 <b>10</b> 会撑不住自动入睡：这种睡眠<b>不会让玩家更开心</b>，且不会被老师点名；醒来、被罚抄家默或下课都会把困意清零。按 Esc 回主页时角色、时间与动画全部冻结。</p>
+      <p>👀 第一人称视角：点击游戏画面锁定鼠标转头，WASD 相对视线移动，滚轮调视野；课堂时间按<b>真实流速</b>走（1 分钟 = 60 秒），舟土豆只会时不时点一次名。</p>
+      <p>📄 每张蓝色课桌上有一张<b>白色卷子</b>（按 <b>V</b> 可摊开看清 8 篇）：列出<b>本节课要讲的 8 篇阅读理解全文</b>（英文短文 + 题干 + 四选项），<b>平铺不翘起</b>，上课出现、下课消失。<b>黑板显示现在讲评的这一篇全文</b>（英文短文 + A/B/C/D 选项 + 篇名与单元），舟土豆讲到下一篇时自动更换。📒 抄家默时在小黄本上照抄本节课固定的 <b>10 个家默词组</b>。</p>
+      <p>📝 <b>考试模式（启动参数开关，默认关闭）</b>：用 <code>--exam</code> 参数开启考试后，<b>每上两节课就有一次 40 分钟考试</b>，试卷从前两节课讲过的 16 篇阅读里抽 10 篇出选择题（可点击 A/B/C/D 填写并交卷，每题 10 分）。试卷界面与上课卷子一样<b>滚轮滚全文、鼠标自由、不锁定指针、不调视野</b>；<b>考试结束后的第一节课</b>会弹出全班分数列表（同学分数按概率随机，且必有一位 100 分）。</p>
+      <p>🔇 <b>默认静音</b>。想听较快语速的「年纪较大的女老师」讲评 40 篇阅读材料的配音，给 <code>舟土豆的英语课.com</code> 加 <code>--audio</code> 参数启动（Linux / 安卓 / Unix / MacOS 等：<code>./舟土豆的英语课.com --audio</code>）；Windows 直接双击运行是默认静音，想听配音同样用命令行参数开启。纯静态托管拿不到该配置，永远静音。</p>
+      <p>🏠 <b>主页与操作</b>：启动进入标题界面（背景就是 3D 教室），三个悬浮黑字选项「开始 / 继续游戏」「存档」「介绍」，鼠标悬停 / 点击或<b>上下左右方向键</b>选择、<b>Enter / Space</b> 确认，选中项变大变红。游戏中按 <b>Esc</b> 回主页并暂停（角色、时间、动画全部冻结），选「开始 / 继续游戏」继续。存档的保存 / 读取 / 删除 / 导入导出都在「存档」里，<b>没有 C 键</b>；全部机制集中写在「介绍」里。</p>
+      <p>📦 <b>柜后隐藏门</b>：后排 5 个柜子背后各有一扇和柜子一样高的暗门，关着时与后墙同色同厚、<b>看不出来</b>；柜子没有背板，从柜内朝后看到的就是那面墙。躲进柜里转身目视墙按 <b>E</b> 推开（像门一样旋转），<b>上课时也能出去且不会被发现</b>；教室外面目视柜子后面同样能开合。走暗道去办公室后，从<b>正门或后门</b>回教室都要抄家默，只能走暗道回来落在柜子里、按 E 关门躲好等下课。</p>
+      <p>🏫 <b>老师办公室</b>：黑板那面墙隔壁就是办公室，有办公桌、椅子、<b>桌上的粉笔盒</b>和可按 E 开合的门。下课后舟土豆从前门走出教室、到办公室里待着，上课铃仍闪现回讲台；<b>下课时嘴巴不动、不讲课</b>。游戏机被没收后出现在办公桌上，<b>下课老师在里面拿不了</b>，上课后准星对着它按 E 才能拿回。办公室和柜子里都能按 <b>Z</b> 一键睡到下课；<b>一直待在办公室直到下课</b>（含睡觉快进）会遇到舟土豆进来，被赶出办公室并<b>生命值 −10</b>。在办公室或平地上单纯玩游戏机都没问题；<b>在外面平地睡觉会提示「这里不许睡觉！」</b>。</p>
+      <p>🛠 <b>柜内补充规则</b>：躲柜里按 <b>Q</b> 跳过下课<b>不会被传送</b>，坐标、视线、柜内状态全部保留；柜里也能睡觉一键睡到下课。上课铃不会传送躲柜玩家。柜内每分钟 −1 体力，WASD 可小步挪动；上课时自己出来、跳跃或开柜门都会被罚抄并自动回座。</p>
+      <p>📝 <b>考试规则细则</b>：黑板写「考试时间 · 剩余 N / 40 分钟」并随计时刷新，40 张课桌上的白卷子换成<b>真考试卷</b>（10 道选择题、已选 ● 标记、剩余时间），作答数、时间与黑板同步动态变化。考试时舟土豆<b>停止讲课（无声 + 嘴巴不动）</b>、<b>不会提问</b>，只留铃声和警告音；<b>掏游戏机 P、WASD / 方向键移动或跳跃一律判作弊游戏失败</b>，撬椅子 <b>F</b> 只播警告音 + 字幕「考试不要做小动作，认真答题」。考试可以睡觉：立即<b>强制交卷</b>，一觉睡到下课铃（8 秒快进剩余分钟），中途无声且按任意键不能提前醒，铃响按已作答算分，下一节课照常出分数列表。<b>玩家分数是真实计算的</b>（答对题数 × 10），其他 39 名同学的分数<b>开局就随机好</b>并强制一位 100 分，之后每次考试每人只在<b>上次分数 ±5</b> 内波动，读档后波动序列接着走。</p>
+      <p>📄 <b>完成的试卷与垃圾桶</b>：墙角垃圾桶（办公室侧墙与教室黑板墙形成的室外墙角，<b>旁边新增饮水机</b>）准星瞄准按 <b>E</b> 翻找，优先级 <b>已完成的满分试卷 &gt; SD 卡 &gt; 空塑料瓶</b>。开启考试后，<b>考试前那次下课</b>翻出一张已完成的满分试卷，题目/答案与<b>即将开始的考试完全一致</b>（翻到时就把考题固定下来）；没 SD 卡时拿过卷子再翻一次得 SD 卡；两者都不满足翻到<b>空塑料瓶</b>（制作链材料，<b>可堆叠、无限拿取</b>，背包只占一格并显示 ×N 角标，「丢弃」丢一个、「全部丢弃」清空整叠）。考试后第一节课还会发回<b>自己那张完成试卷</b>（真实分数）。背包里点试卷打开只读查看界面（绿框正确答案、黄框卷面已选、选错标红，滚轮滚全文、鼠标自由），格子或界面里都能丢弃；丢弃只是删状态，固定题目与考试照常。</p>
+      <p>💾 <b>SD 卡</b>：联想 <b>64GB A1 红色</b> SD 卡，数据按<b>每个 IP 一个独立目录</b>直接存成真实文件（<b>外挂 .zip 存档文件</b>里的 <code>saves/&lt;IP&gt;/sd_card/</code> 条目，不含任何自带文件；<b>没选 .zip 时云存档禁用，页面走浏览器本地缓存</b>）。容量按目录内真实文件字节总和卡 64GB；有卡时游戏机屏幕右上角出现「💾 SD 卡」，进去是文件列表（进入 / 返回 / 新建 / 删除 / 保存都会重新拉列表，列表态每 2 秒轮询）：<b>.txt 可打开编辑并写回</b>，<b>.html 用 iframe 像游戏一样运行</b>（全屏铺满屏幕、机身按键合成键盘事件、sandbox 放行同源/脚本），Home 随时回主菜单。</p>
+      <p>🎮 <b>游戏机与 HOME</b>：模仿真实 Switch 按键布局（左蓝右红 Joy-Con、右柄圆形 ⌂ HOME、双肩键），机身 ⌂ 或键盘 <b>Home</b> 随时回主页；按 <b>P</b> 默认进 HOME 主页，两款游戏是《神秘土豆小游戏 0.2.9》与《GTA 67 · 校园风云 逃学2.5D》，◀▶ / 左右选，A / Space 启动。<b>GTA 67 已去掉屏幕上的虚拟摇杆 / 圆形触点</b>，全部操作改由机身按键合成键盘事件完成；<b>GTA 67 走云存档</b>：只有配置了《舟土豆的英语课》存档槽才启用（落在自带 zip 的 <code>saves/&lt;IP&gt;/&lt;槽名&gt;.gta67</code> 条目，按槽一一对应、删除槽时一并删），<b>没配置存档就完全禁用存档</b>，本次进度只保留在当前这一轮。玩游戏机时<b>开心值高速增长</b>（每游戏分钟 +5、每现实秒 +2，静默无提示）。</p>
+      <p>🔧 <b>背包与制作</b>：按 <b>B</b> 开背包，开局有<b>笔、尺子、圆规、放大镜、游戏机</b>；背包界面固定有一格<b>水杯（1.5 升）</b>显示当前水量。点游戏机 / SD 卡 / 完成试卷会打开对应界面，点其它物品会说明用途。卡片底部「🔧 制作物品」进列表视图，逐条列出<b>配方所需材料、是否齐备</b>，材料齐了点「制作」；点「← 返回背包」或 Esc 回到物品视图。游戏机被没收时背包里那格灰掉，取回后恢复。</p>
+      <p>🏟 <b>新增的操场</b>：从教室<b>前门 / 后门（都在右侧，朝东）出去直走</b>，就能到新增的操场；原来的教室、办公室、垃圾桶、饮水机、单杠双杠都在原处，布局不变。操场目前是<b>一块长方形（两端各接一个半圆）的平地</b>：<b>外圈红色跑道</b>（带白色分道线），<b>内部是绿色篮球场</b>，画有边线、中线、中圈和两端罚球区，<b>两端各有一个篮球架</b>（立柱、伸臂、篮板、橙色篮筐和篮网）。跑道上可以走、篮球架下可以站；<b>玩家仍不能投篮</b>，但<b>下课时会有一部分同学去篮球场打篮球</b>（见下一段）。</p>
+      <p>🏀 <b>下课去打篮球的同学</b>：每次下课铃响，<b>班里的一部分同学会抱着橙色篮球从前门 / 后门走出去，直奔操场的绿色篮球场</b>；到了场上会<b>在罚球区之间跑位、原地运球</b>（篮球随脚步上下弹），并<b>时不时朝两端的篮筐来一记抛物线投篮</b>，投完换另一端再来。篮球只在他们<b>人在球场附近时</b>出现；<b>上课铃一响，这些同学照样被传送回各自座位</b>，篮球一起收起来，不会有人留在操场。这是纯氛围演出，<b>不加点名 / 开心值 / 体力</b>，玩家仍不能投篮；<b>但被飞来的篮球砸中会生命值 −1</b>（约 1.5 秒冷却，不会连扣），从篮球场边上走过时留点神。</p><p>🏪 <b>无屋顶的敞顶小卖部 · 下水道 · 零钱 · 曲奇饼干 · 棒棒糖 · 能量棒 · 可乐 · 喷射可乐</b>：<b>这个游戏的建筑都设计成没有屋顶</b>，小卖部也是敞顶的，从上方能直接看到屋内，<b>墙不能穿透也不会透视</b>（内外两面都画出来），只有<b>前墙中间的门洞</b>能进出。<b>小卖部在操场正对教室安装黑板的那面墙方向（-z 端）</b>，房子 10×7 米、<b>收银台在屋子里面</b>，屋内铺了浅米色地板；准星对着收银台按 <b>E</b> 打开购物界面（按 Esc 或「离开小卖部」关闭）：<b>曲奇饼干 2 枚零钱</b>、<b>棒棒糖 2 枚零钱</b>、<b>可乐 5 枚零钱</b>、<b>能量棒 8 枚零钱</b>。<b>下水道在往教室方向挪开的空地上</b>（不再贴着小卖部、也不在正门口），准星对着按 <b>E</b> 翻找，小概率捞到 <b>1~3 枚零钱</b>，更大概率只捞到<b>零食包装袋</b>（<b>没有任何用处</b>，可丢弃、可堆叠）；<b>下水沟没有冷却</b>。<b>只有下课</b>准星对着<b>同学的课桌</b>按 <b>E</b> 才能摸到零钱（<b>每次都大于 0 枚</b>），<b>上课 / 考试时按 E 完全没反应、也不弹提示</b>；<b>同一张课桌要等到下一个下课才恢复</b>，冷却中提示「什么也没找到」；<b>对着自己的课桌按 E 什么反应也没有，连提示都不弹</b>。<b>垃圾桶翻完 20 个物品就到下节课再恢复</b>（提示「什么也没翻到」）。<b>零钱是背包物品</b>，<b>不可丢弃、可堆叠</b>；<b>曲奇饼干</b>在背包里点「食用」（<b>开心值 +8 / 体力 +10</b>），<b>棒棒糖</b>点「食用」（<b>开心值 +12 / 体力 +4</b>，和曲奇同价但<b>开心更多、体力更少</b>），<b>能量棒</b>点「食用」（<b>开心值 +3 / 体力 +20</b>），三者都可丢弃、可堆叠；<b>可乐</b>是 <b>500 毫升塑料瓶装</b>，在背包里点「饮用」（开心值 +5），也可丢弃，<b>无法堆叠</b>（一瓶占一格）。<b>做出水枪后，每一瓶可乐的格子上才出现「🥤 喷射可乐」按钮</b>（没有水枪时隐藏）；<b>点哪瓶就指定消耗哪瓶</b>：那一瓶成为喷射弹匣，按钮文字变成「<b>💧 改回喷水</b>」，点击 / 按住鼠标左键喷的是可乐深褐色（同样每 100 毫秒消耗 2 毫升，但扣的是这瓶可乐的 500 毫升），滋到舟土豆她会擦擦脸说「<b>大晴天的怎么又下雨了，而且这次怎么黏黏的</b>」；<b>在别的瓶上点「喷射可乐」会关闭之前那瓶的喷射状态</b>，按钮文字复位；<b>指定的那瓶喷完才从背包消失并自动换回清水</b>，点「改回喷水」则把可乐留在背包里；<b>喷到一半把那瓶喝掉 / 丢掉也会立即换回清水</b>，背包里没有别的可乐就只能是清水，不会继续喷虚拟可乐。<b>💦 水枪射程已加长到 22 米</b>，上课坐在最后一排、准星对着讲台的舟土豆也能滋到她。零钱、曲奇饼干、棒棒糖、能量棒、可乐、包装袋、喷射源与冷却状态都随云存档 / 本地存档保存。</p><p>📱 <b>触屏支持（只在主输入是触摸的设备上启用）</b>：在<b>手机 / 平板等移动设备</b>上打开游戏会自动切到触屏操作；<b>带触摸屏的台式机 / 笔记本 / 二合一电脑只要还接着鼠标键盘，就仍按桌面电脑处理</b>，不会因为有触摸屏或 <code>maxTouchPoints&gt;0</code> 被误判成手机（判定看的是「有没有精确指针」）。需要手动指定时，给网址加 <code>?touch=1</code> 强制开启、<code>?touch=0</code> 强制关闭，或在浏览器控制台写 <code>localStorage.ydcTouch='1'/'0'</code> 后刷新；桌面端的键鼠玩法与界面一个字都不变。<b>左下角半屏是虚拟摇杆</b>：按住任意位置出现摇杆，拖动就走（支持斜向，考试期间乱动照样按作弊判）；<b>右侧半屏拖动转视角</b>（左右转头、上下抬头低头），<b>右下角是一排圆形动作按钮</b>：<b>👆 交互</b>相当于 <b>E</b>（开门 / 开柜 / 翻垃圾桶 / 饮水机灌水 / 小卖部 / 下水道 / 课桌 / 拿粉笔 / 锻炼，按当时准星对准的东西生效），<b>💦 喷水（按住）</b>相当于按住鼠标左键（没做出水枪或界面挡住时不生效），<b>⤴ 跳跃</b>、<b>🎒 背包</b>、<b>🏠 主页</b>（相当于 Esc，回主页并暂停，点「开始 / 继续游戏」恢复）。点 <b>⋯ 更多</b>展开第二排：<b>📄 卷子 / 试卷</b>（V）、<b>🎮 游戏机</b>（P）、<b>🔨 撬椅</b>（F）、<b>😴 睡觉</b>（Z）、<b>🎯 专注</b>（G）、<b>⏭ 跳过下课</b>（Q）。打开<b>主页 / 存档 / 介绍 / 背包 / 制作 / 小卖部 / 卷子 / 试卷 / 游戏机</b>等任意界面时，摇杆与按钮会自动让位；主页的三个选项、背包格子、购物列表、游戏机手柄本来就都能<b>直接点</b>。触屏设备<b>不请求指针锁定</b>，也不会出现底部键盘按键条；准星和交互提示照常显示。</p><p>📦 <b>发布形态：单个 fat APE（cosmocc 编译）+ 外挂 .zip 存档</b>：最终发布物只有一个可执行文件 <b>舟土豆的英语课.com</b>，<b>web 的内容内嵌在这个 ape 的 pzip 资源端里</b>，不需要附带网页文件夹、也不需要安装运行时；同一个文件在 Windows / Linux / macOS / BSD / 安卓等平台、x86_64 与 aarch64 上都能原生运行。<b>Windows</b> 直接双击运行会打开<b>原生控制面板</b>（调端口 / 配音 / 考试 / 测试加速、启停服务、打开浏览器、管理存档与 SD 卡数据、看日志），并自动开浏览器进游戏；<b>Linux / 安卓 / Unix / MacOS / 其他平台</b> 用 <code>./舟土豆的英语课.com 参数</code>，也有<b>等价的命令行控制台</b>（<code>help</code> 看命令）。默认参数与旧启动器一致：端口 8000、配音关、考试关、真实流速（1 游戏分钟 = 60 秒），可用 <code>--cli 端口</code>、<code>--audio</code>、<code>--exam</code>、<code>--speed 秒</code> 调整。<b>云存档要另外选一个外挂 .zip 存档文件</b>：主存档、SD 卡真实文件、GTA67 存档都按 IP 分槽写进这个 zip 的 <code>saves/&lt;IP&gt;/…</code>，API 与旧启动器完全一致、不走缓存，<b>.com 自身大小不变</b>；<b>没选 .zip 就禁用云存档</b>，页面自动回到浏览器本地缓存（localStorage 多存档），拷走那个 .zip 就带走全部存档。开发侧目录：<b>web/</b> 是网页内容（不含启动器）、<b>starter/starter.c</b> 是启动器源码、<b>starter/bin/</b> 存编译好的裸 ape、根目录 <b>buildAPE.bat</b> 编译、<b>pack.bat</b> 用 zipalign 把 web 写进 ape 并在根目录产出最终 .com；<b>run_dev.py</b> 是测试用的 tkinter 启动器（服务目录是根/web）。</p><p>🖍 <b>粉笔盒 · 饮水机 · 水枪制作链（全部机制）</b>：老师办公室办公桌上有<b>粉笔盒</b>，<b>舟土豆不在办公室时</b>（下课后她在办公室里，上课闪现回讲台就没人了）准星对着按 <b>E</b> 拿<b>粉笔</b>，可无限拿、<b>可堆叠</b>。垃圾桶旁边有<b>饮水机</b>，准星对着按 <b>E</b> 给背包里的水杯<b>灌水，5 秒后灌满 1.5 升</b>；制作面板顶部实时显示水量。完整制作链：<b>4 根粉笔 + 背包里要有空塑料瓶 + 消耗 100 毫升水 → 粉笔块</b>（空塑料瓶只是必须持有、不消耗）；<b>2 个粉笔块 → 水枪体模具</b>、<b>1 个粉笔块 → 水枪管模具</b>；用<b>模具 + 消耗 1 个空塑料瓶 + 放大镜聚光加热</b>分别做出真零件<b>水枪体</b>与<b>水枪管</b>（模具与放大镜是工具，不消耗）；最后<b>水枪体 + 水枪管 → 水枪</b>。这条链里<b>除水枪和两种模具外都可堆叠</b>（格子上显示 ×N），<b>除水枪外都可丢弃</b>（可堆叠的多出「全部丢弃」）；<b>水枪点击 / 按住鼠标左键可以喷水</b>，且不可丢弃。<b>饮水机正面（水龙头与接水托盘）朝教室门朝向的那一侧（东）</b>；<b>空塑料瓶是制作链材料</b>（粉笔块、水枪体、水枪管都要用），不再是空杂物。背包格与制作列表里的图标也是自绘的：<b>粉笔块和两种模具都是白色立方体</b>（<b>水枪体模具更大</b>），<b>水枪体是没有枪管的水枪</b>、<b>水枪管是一根空心管子</b>、<b>水枪是完整水枪</b>。<b>放大镜是开局自带物品</b>（排在圆规后、游戏机前），<b>不可丢弃、不可堆叠</b>，备注「可以聚光加热物品」；<b>用模具制作真零件的两步都要持有放大镜来聚光加热</b>，制作列表会显示「需持有放大镜」。老存档读档后会自动补发放大镜。<b>💦 水枪玩法</b>：背包里有水枪后<b>点击或按住鼠标左键喷水</b>，<b>每 100 毫秒消耗水杯 2 毫升</b>（满杯 1.5 升可持续喷约 75 秒）；水杯空了喷不出，去垃圾桶旁饮水机按 <b>E</b> 灌满再来。准星瞄着舟土豆喷到她，她会<b>抬手擦擦脸</b>并说「<b>大晴天的怎么下雨了？</b>」（字幕台词，5 秒冷却，不没收水枪也不扣分）；喷水有淡蓝水柱与命中水花，水量随存档保存。背包里点水枪会提示这套操作。</p>
+      <p>🖥 <b>界面</b>：顶部「第几节课 / 剩余时间 / 课堂进度 / 存档」与底部按键定义都是<b>悬浮黑字 + 白描边</b>（剩余时间与课堂进度的数字保留红色），无米色底条、不吃鼠标事件；左上角四个圆形悬浮条（开心值 / 生命值 / 体力 / 困意）上移贴近顶部文字。同学上课坐姿、下课站姿并有两腿反相摆动的走路动画。</p>
+    </div>
+    <div class="btnrow"><button id="btnIntroClose" class="primary">← 返回主页</button></div>
+  </div>
+</div>
+
+<!-- 提问 -->
+<div class="panel" id="quizPanel">
+  <div class="card">
+    <h2>🥔 舟土豆点名了！</h2>
+    <p class="line">「今天是3月2号，那就叫一个32号吧！」</p>
+    <p class="line strong">讲到了第几篇？</p>
+    <input id="quizInput" type="text" autocomplete="off" placeholder="输入任意数字，或输入「不知道」">
+    <div class="btnrow"><button id="btnAnswer" class="primary">回答</button><button id="btnUnknown">不知道</button></div>
+    <p class="foot">认真听舟土豆讲评阅读材料的音频，或看右上角「课堂进度」。</p>
+  </div>
+</div>
+
+<!-- 抄家默：四线三格本 -->
+<div class="panel" id="copyPanel">
+  <div class="copywrap">
+    <h2>📒 抄家默 · 小黄本（中小学统一英语本）</h2>
+    <p class="foot">左边是<b>本节课固定的 10 个家默词组</b>，右边是空白四线三格。请用<b>键盘</b>照着抄到右边，大小写与空格要一致（<b>·</b> 表示一个空格，按空格键输入），<kbd>Backspace</kbd> 可删除。按 <kbd>Z</kbd> 也可趴下睡觉躲过这节课。</p>
+    <div class="books">
+      <div class="book"><div class="booktitle">家默内容</div><div class="fourline" id="copySrc"></div></div>
+      <div class="book"><div class="booktitle">我的抄写（键盘输入）</div><div class="fourline" id="copyDst"></div><div class="cursor" id="copyCursor">▌</div></div>
+    </div>
+    <div class="copybar"><span id="copyProgress">0 / 0</span><span id="copyHint">开始抄写吧</span><button id="btnCopySleep">💤 趴下睡觉（躲过这节课）</button><button id="btnCopyDone" class="primary" disabled>交给老师</button></div>
+  </div>
+</div>
+
+<!-- 睡觉 -->
+<div class="panel" id="sleepPanel">
+  <div class="card sleep">
+    <h2>💤 Zzz…</h2>
+    <p class="line">圆二船趴在最后一排睡着了</p>
+    <p class="foot">睡觉时视角逐渐变黑直到全黑；课堂时间快进：被「着火啦！」叫醒或被提问 → 8 秒；一觉睡到下课 → 15 秒；<b>剩 ≤5 分钟时直接睡到下课 → 8 秒</b>。点击画面或按任意键可提前醒来。</p>
+    <button id="btnWake" class="primary">醒一醒</button>
+  </div>
+</div>
+
+<!-- 存档 -->
+<div class="panel" id="savePanel">
+  <div class="card wide">
+    <h2>💾 存档</h2>
+    <p class="foot" id="saveMode">检测存档服务中…</p>
+    <div class="savelist" id="saveList"></div>
+    <div class="saverow"><input id="slotInput" type="text" placeholder="新存档名字，如 存档1"><button id="btnNewSlot">新建 / 选择</button></div>
+    <div class="btnrow">
+      <button id="btnSave" class="primary">保存当前进度</button><button id="btnLoad">读取选中存档</button>
+      <button id="btnDelete">删除</button><button id="btnExport">导出 JSON</button>
+      <button id="btnImport">导入 JSON</button><button id="btnCloseSave">返回游戏</button>
+    </div>
+    <input type="file" id="importFile" accept=".json" hidden>
+    <p class="foot">云存档模式：按访问 IP 自动分文件夹，每个 IP 可开多个存档；纯静态托管自动降级为浏览器本地多存档 + 导出/导入。</p>
+  </div>
+</div>
+
+
+<!-- 小卖部购物界面（准星对着收银台按 E 打开） -->
+<div class="panel" id="shopPanel">
+  <div class="card">
+    <h2>🏪 小卖部</h2>
+    <p class="foot" id="shopMoney">🪙 手里的零钱：0 枚</p>
+    <div class="savelist" id="shopList"></div>
+    <div class="btnrow"><button id="btnShopClose" class="primary">离开小卖部</button></div>
+  </div>
+</div>
+
+<!-- 考试分数列表（考试结束后的第一节课弹出） -->
+<div class="panel" id="scorePanel">
+  <div class="card wide">
+    <h2 id="scoreTitle">📊 分数列表</h2>
+    <p class="foot" id="scoreSub"></p>
+    <div id="scoreList" class="scorelist"></div>
+    <div class="btnrow"><button id="btnScoreClose" class="primary">继续上课</button></div>
+  </div>
+</div>
+
+<!-- 失败 -->
+<div class="panel" id="overPanel">
+  <div class="card">
+    <h2 id="overTitle">游戏失败</h2>
+    <p class="line" id="overDesc"></p>
+    <div class="btnrow"><button id="btnRestart" class="primary">再来一节课</button><button id="btnOverLoad">读取存档</button></div>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
